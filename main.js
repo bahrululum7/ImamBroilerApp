@@ -10,12 +10,12 @@ let categories = [
   { id: 'sayap', name: 'Sayap Saja', type: 'offset', offset: 2000, unit: 'kg' },
   { id: 'fillet', name: 'Fillet', type: 'offset', offset: 10000, unit: 'kg' },
   
-  { id: 'kepala', name: 'Kepala Ayam', type: 'fixed', price: 20000, unit: 'kg' },
-  { id: 'tungir', name: 'Tungir Ayam', type: 'fixed', price: 20000, unit: 'kg' },
+  { id: 'kepala', name: 'Kepala Ayam', type: 'fixed', price: 10000, unit: 'kg' },
+  { id: 'tungir', name: 'Tungir Ayam', type: 'fixed', price: 18000, unit: 'kg' },
   { id: 'ceker', name: 'Ceker Ayam', type: 'fixed', price: 20000, unit: 'kg' },
-  { id: 'jantung', name: 'Jantung Ayam', type: 'fixed', price: 25000, unit: 'kg' },
-  { id: 'kulit', name: 'Kulit Ayam', type: 'fixed', price: 20000, unit: 'kg' },
-  { id: 'tulang', name: 'Tulang Ayam', type: 'fixed', price: 18000, unit: 'kg' },
+  { id: 'jantung', name: 'Jantung Ayam', type: 'fixed', price: 20000, unit: 'kg' },
+  { id: 'kulit', name: 'Kulit Ayam', type: 'fixed', price: 22000, unit: 'kg' },
+  { id: 'tulang', name: 'Tulang Ayam', type: 'fixed', price: 13000, unit: 'kg' },
   
   { id: 'ati', name: 'Ati Ayam', type: 'fixed', price: 2000, unit: 'pcs' }
 ];
