@@ -6,7 +6,7 @@ let categories = [
   { id: 'campur', name: 'Ayam Campur', type: 'offset', offset: 0, unit: 'kg' },
   { id: 'paha-sayap', name: 'Paha + Sayap', type: 'offset', offset: 2000, unit: 'kg' },
   { id: 'paha', name: 'Paha Saja', type: 'offset', offset: 2000, unit: 'kg' },
-  { id: 'dada', name: 'Dada Saja', type: 'offset', offset: 2000, unit: 'kg' },
+  { id: 'dada', name: 'Dada Saja', type: 'offset', offset: 1000, unit: 'kg' },
   { id: 'sayap', name: 'Sayap Saja', type: 'offset', offset: 2000, unit: 'kg' },
   { id: 'fillet', name: 'Fillet', type: 'offset', offset: 10000, unit: 'kg' },
   
