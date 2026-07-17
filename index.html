@@ -65,6 +65,12 @@
           💸 Buku Kas & Kasbon
         </button>
         <button
+          id="tab-utang-btn"
+          class="px-5 py-2.5 rounded-xl font-bold text-sm bg-primary hover:bg-teal-600 text-white transition"
+        >
+          🤝 Buku Utang Kios
+        </button>
+        <button
           id="tab-stock-btn"
           class="px-5 py-2.5 rounded-xl font-bold text-sm bg-primary hover:bg-teal-600 text-white transition"
         >
@@ -423,82 +429,11 @@
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
           <!-- KIRI: Panel Form Input (Kasbon Pegawai & Pengeluaran) -->
           <div class="lg:col-span-4 space-y-6">
-            <!-- Tombol Switcher Form Input -->
-            <div
-              class="bg-white p-2 rounded-xl border border-slate-100 flex gap-2"
-            >
-              <button
-                id="form-tab-pegawai"
-                class="w-1/2 py-2 rounded-lg font-bold text-xs bg-primary text-white transition"
-              >
-                💼 Kasbon Pegawai
-              </button>
-              <button
-                id="form-tab-pengeluaran"
-                class="w-1/2 py-2 rounded-lg font-bold text-xs bg-slate-50 text-slate-600 hover:bg-slate-100 transition"
-              >
-                📉 Pengeluaran Kios
-              </button>
-            </div>
-
-            <!-- Form 1: Input Kasbon Pegawai -->
-            <div
-              id="form-kasbon-pegawai-container"
-              class="bg-white p-5 rounded-2xl shadow-sm border border-slate-100"
-            >
-              <h2
-                class="font-bold text-dark text-md mb-4 flex items-center gap-2"
-              >
-                <span>💼</span> Catat Kasbon Pegawai
-              </h2>
-              <form id="pegawai-debt-form" class="space-y-3">
-                <div>
-                  <label class="block text-xs font-bold text-slate-500 mb-1"
-                    >Nama Pegawai</label
-                  >
-                  <input
-                    type="text"
-                    id="debt-pegawai-name"
-                    required
-                    class="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl font-bold"
-                    placeholder="Tulis nama pegawai..."
-                  />
-                </div>
-                <div>
-                  <label class="block text-xs font-bold text-slate-500 mb-1"
-                    >Nominal Kasbon (Rp)</label
-                  >
-                  <input
-                    type="text"
-                    id="debt-pegawai-amount"
-                    required
-                    class="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl font-bold text-primary"
-                    placeholder="Nominal Rp..."
-                  />
-                </div>
-                <div>
-                  <label class="block text-xs font-bold text-slate-500 mb-1"
-                    >Catatan Keterangan</label
-                  >
-                  <textarea
-                    id="debt-pegawai-note"
-                    class="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl text-sm"
-                    placeholder="Contoh: Kasbon untuk bensin atau kasbon mingguan..."
-                  ></textarea>
-                </div>
-                <button
-                  type="submit"
-                  class="w-full bg-primary hover:bg-cyan-600 text-white py-3 rounded-xl font-bold transition"
-                >
-                  Simpan Kasbon Pegawai
-                </button>
-              </form>
-            </div>
 
             <!-- Form 2: Input Pengeluaran Kios -->
             <div
               id="form-pengeluaran-container"
-              class="bg-white p-5 rounded-2xl shadow-sm border border-slate-100 hidden"
+              class="bg-white p-5 rounded-2xl shadow-sm border border-slate-100"
             >
               <h2
                 class="font-bold text-dark text-md mb-4 flex items-center gap-2 text-rose-700"
@@ -584,6 +519,43 @@
                 </div>
               </div>
 
+              <!-- FORM TAMBAH KASBON LANGSUNG (FITUR BARU) -->
+              <div class="bg-slate-50 p-4 rounded-xl border border-slate-200 mb-4">
+                <p class="text-xs font-black text-amber-800 uppercase mb-2">
+                  ➕ Tambah Kasbon Baru Secara Langsung
+                </p>
+                <form id="direct-debt-form" class="grid grid-cols-1 sm:grid-cols-5 gap-3 items-end">
+                  <div>
+                    <label class="block text-[10px] font-bold text-slate-500 mb-1">Nama Penerima</label>
+                    <input type="text" id="direct-debt-name" required class="w-full p-2 bg-white border border-slate-200 rounded-lg text-xs font-bold focus:outline-none" placeholder="Nama..." />
+                  </div>
+                  <div>
+                    <label class="block text-[10px] font-bold text-slate-500 mb-1">Kategori</label>
+                    <select id="direct-debt-type" class="w-full p-2 bg-white border border-slate-200 rounded-lg text-xs font-bold focus:outline-none">
+                      <option value="konsumen">Konsumen</option>
+                      <option value="pegawai">Pegawai</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label class="block text-[10px] font-bold text-slate-500 mb-1">Tanggal Kasbon</label>
+                    <input type="date" id="direct-debt-date" required class="w-full p-2 bg-white border border-slate-200 rounded-lg text-xs font-bold focus:outline-none" />
+                  </div>
+                  <div>
+                    <label class="block text-[10px] font-bold text-slate-500 mb-1">Jumlah Kasbon</label>
+                    <input type="text" id="direct-debt-amount" required class="w-full p-2 bg-white border border-slate-200 rounded-lg text-xs font-bold text-primary focus:outline-none" placeholder="Rp..." />
+                  </div>
+                  <div>
+                    <label class="block text-[10px] font-bold text-slate-500 mb-1">Catatan Keterangan</label>
+                    <input type="text" id="direct-debt-note" class="w-full p-2 bg-white border border-slate-200 rounded-lg text-xs focus:outline-none" placeholder="Keterangan..." />
+                  </div>
+                  <div class="sm:col-span-5 flex justify-end mt-1">
+                    <button type="submit" class="bg-amber-500 hover:bg-amber-600 text-white px-5 py-2 rounded-lg font-bold text-xs transition shadow-sm active:scale-95">
+                      Simpan Kasbon Langsung
+                    </button>
+                  </div>
+                </form>
+              </div>
+
               <div class="overflow-x-auto">
                 <table class="w-full text-left border-collapse">
                   <thead>
@@ -633,6 +605,73 @@
         </div>
       </section>
 
+      <!-- ==================== TAB 6: BUKU UTANG KIOS (FITUR MENU BARU TERPISAH) ==================== -->
+      <section id="section-utang" class="hidden space-y-6 w-full">
+        <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-100">
+          <h2 class="font-black text-dark text-xl flex items-center gap-2 mb-2">
+            <span>🤝</span> Buku Pencatatan Utang Kios (Terpisah)
+          </h2>
+          <p class="text-xs text-slate-400 mb-6">
+            Catat utang operasional kios kepada supplier ayam atau pihak luar lainnya di sini secara aman.
+          </p>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <!-- Kiri: Form Input Utang -->
+            <div class="lg:col-span-4 bg-slate-50 p-5 rounded-2xl border border-slate-200 h-fit space-y-4">
+              <p class="font-bold text-dark text-sm">Tambah Catatan Utang Baru</p>
+              <form id="utang-form" class="space-y-3">
+                <div>
+                  <label class="block text-xs font-bold text-slate-500 mb-1">Nama Kreditur / Supplier *</label>
+                  <input type="text" id="utang-creditor" required class="w-full p-2.5 bg-white border border-slate-200 rounded-xl font-bold text-xs focus:ring-2 focus:ring-primary focus:outline-none" placeholder="Contoh: PT. Ayam Makmur, Pak Haji..." />
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-500 mb-1">Jumlah Utang *</label>
+                  <input type="text" id="utang-amount" required class="w-full p-2.5 bg-white border border-slate-200 rounded-xl font-black text-xs text-primary focus:ring-2 focus:ring-primary focus:outline-none" placeholder="Nominal Rp..." />
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-500 mb-1">Tanggal Utang Terjadi *</label>
+                  <input type="date" id="utang-date" required class="w-full p-2.5 bg-white border border-slate-200 rounded-xl font-bold text-xs focus:ring-2 focus:ring-primary focus:outline-none" />
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-500 mb-1">Catatan Keterangan</label>
+                  <textarea id="utang-note" class="w-full p-2.5 bg-white border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-primary focus:outline-none h-20" placeholder="Contoh: Ambil pasokan ayam belum dibayar..."></textarea>
+                </div>
+                <button type="submit" class="w-full bg-primary hover:bg-cyan-600 text-white py-3 rounded-xl font-bold text-xs transition shadow-md active:scale-95">
+                  Simpan Catatan Utang
+                </button>
+              </form>
+            </div>
+
+            <!-- Kanan: Tabel List Utang -->
+            <div class="lg:col-span-8 bg-white p-5 rounded-2xl border border-slate-100">
+              <div class="flex justify-between items-center mb-4">
+                <h3 class="font-bold text-dark text-md">Daftar Catatan Utang</h3>
+                <div class="flex gap-1 text-xs">
+                  <button id="utang-filter-unpaid" class="px-3 py-1.5 bg-primary text-white rounded-lg font-bold">Belum Lunas</button>
+                  <button id="utang-filter-paid" class="px-3 py-1.5 bg-slate-100 text-slate-600 rounded-lg font-bold hover:bg-slate-200">Lunas</button>
+                </div>
+              </div>
+              <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                  <thead>
+                    <tr class="border-b text-slate-400 text-xs font-bold">
+                      <th class="pb-2">Tanggal Terjadi</th>
+                      <th class="pb-2">Kreditur</th>
+                      <th class="pb-2 text-right">Jumlah Utang</th>
+                      <th class="pb-2 pl-4">Keterangan</th>
+                      <th class="pb-2 text-right">Aksi</th>
+                    </tr>
+                  </thead>
+                  <tbody id="utang-list-rows" class="text-sm divide-y">
+                    <!-- Diisi dinamis -->
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
       <!-- ==================== TAB 4: STOK & GAJI KARYAWAN ==================== -->
       <section id="section-stock" class="hidden space-y-6 w-full">
         <!-- Filter Tanggal Stok -->
@@ -644,7 +683,7 @@
               Stok Masuk, Gaji & Sisa Stok
             </h2>
             <p class="text-xs text-slate-400">
-              Pilih tanggal untuk mengelola stok harian, menggaji karyawan, atau
+              Pilih tanggal untuk mengelola stok harian, menggaji karyawan, or
               menginput sisa stok
             </p>
           </div>
@@ -855,7 +894,7 @@
                     type="text"
                     id="salary-note-input"
                     class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs"
-                    placeholder="Contoh: Dadan lembur potong ayam, daily worker pengganti..."
+                    placeholder="Contoh: Dadan lembur potong ayam..."
                   />
                 </div>
                 <button
@@ -868,7 +907,7 @@
             </div>
           </div>
 
-          <!-- KANAN: Histori Stok Masuk & FITUR BARU SISA STOK (7 Kolom) -->
+          <!-- KANAN: Histori Stok Masuk & FITUR SISA STOK (7 Kolom) -->
           <div class="lg:col-span-7 space-y-6">
             <!-- 1. Histori Stok Masuk Hari Ini -->
             <div
@@ -1082,6 +1121,15 @@
                   <span
                     id="sim-sales-display"
                     class="font-bold text-emerald-600"
+                    >Rp 0</span
+                  >
+                </div>
+                <!-- BARIS METRIK BARU: PENJUALAN KASBON BARU HARI INI -->
+                <div class="flex justify-between items-center text-slate-600 border-t pt-1 border-slate-100">
+                  <span>(info) Penjualan Kredit / Kasbon Baru Hari Ini</span>
+                  <span
+                    id="sim-debts-created-display"
+                    class="font-bold text-amber-600"
                     >Rp 0</span
                   >
                 </div>

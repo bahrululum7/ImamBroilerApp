@@ -64,9 +64,13 @@ let remainingStocks =
   JSON.parse(localStorage.getItem('ib_remaining_stocks')) || [];
 let subscribers = JSON.parse(localStorage.getItem('ib_subscribers')) || [];
 
+// Menu Baru 1: Buku Utang Kios (Terpisah)
+let utangList = JSON.parse(localStorage.getItem('ib_utang')) || [];
+
 let selectedCategoryId = 'campur';
 let activeTab = 'kasir';
 let activeDebtFilter = 'all';
+let activeUtangFilter = 'unpaid';
 let activeOrderFilter = 'pending';
 let activeInputMode = 'weight'; // 'weight' (kg/pcs) atau 'nominal' (Rupiah)
 
@@ -213,7 +217,6 @@ const salaryDwLembur = document.getElementById('salary-dw-lembur');
 const salaryNoteInput = document.getElementById('salary-note-input');
 
 // DOM Elements - Forms & Filters
-const pegawaiDebtForm = document.getElementById('pegawai-debt-form');
 const kiosExpenseForm = document.getElementById('kios-expense-form');
 
 const tabKasirBtn = document.getElementById('tab-kasir-btn');
@@ -221,19 +224,17 @@ const tabPesananBtn = document.getElementById('tab-pesanan-btn');
 const tabKasbonBtn = document.getElementById('tab-kasbon-btn');
 const tabLaporanBtn = document.getElementById('tab-laporan-btn');
 
+// DOM Elements - Menu Baru 1: Buku Utang
+const tabUtangBtn = document.getElementById('tab-utang-btn');
+const sectionUtang = document.getElementById('section-utang');
+const utangForm = document.getElementById('utang-form');
+const utangFilterUnpaid = document.getElementById('utang-filter-unpaid');
+const utangFilterPaid = document.getElementById('utang-filter-paid');
+
 const sectionKasir = document.getElementById('section-kasir');
 const sectionPesanan = document.getElementById('section-pesanan');
 const sectionKasbon = document.getElementById('section-kasbon');
 const sectionLaporan = document.getElementById('section-laporan');
-
-const formTabPegawai = document.getElementById('form-tab-pegawai');
-const formTabPengeluaran = document.getElementById('form-tab-pengeluaran');
-const formKasbonContainer = document.getElementById(
-  'form-kasbon-pegawai-container'
-);
-const formPengeluaranContainer = document.getElementById(
-  'form-pengeluaran-container'
-);
 
 const filterAllBtn = document.getElementById('filter-all-btn');
 const filterKonsumenBtn = document.getElementById('filter-konsumen-btn');
@@ -475,30 +476,56 @@ function updateKasbonTabStats() {
 }
 
 // --- CENTRAL KASBON CONSOLIDATION ENGINE ---
-function addOrUpdateDebt(type, name, amount, note) {
+function addOrUpdateDebt(type, name, amount, note, customDateStr = null) {
   const cleanName = name.trim().toLowerCase();
 
-  const existingIndex = debts.findIndex(
-    (d) =>
-      d.status === 'belum' &&
-      d.type === type &&
-      d.name.trim().toLowerCase() === cleanName
-  );
+  // 1. Ambil jam, menit, dan detik saat ini secara real-time
+  const now = new Date();
+  const jam = String(now.getHours()).padStart(2, '0');
+  const menit = String(now.getMinutes()).padStart(2, '0');
+  const detik = String(now.getSeconds()).padStart(2, '0');
+  const waktuAktif = `T${jam}:${menit}:${detik}`;
 
-  if (existingIndex !== -1) {
-    debts[existingIndex].amount += amount;
-    debts[existingIndex].note = `${debts[existingIndex].note} | ${note}`;
-    debts[existingIndex].isoDate = new Date().toISOString();
-  } else {
+  // 2. Gabungkan tanggal pilihan dengan waktu aktual saat ini
+  const isoDateString = customDateStr
+    ? new Date(customDateStr + waktuAktif).toISOString()
+    : now.toISOString();
+
+  // Jika diinput secara langsung dengan tanggal custom, hindari penggabungan agar data terpisah rapi
+  if (customDateStr) {
     debts.push({
-      id: Date.now(),
-      isoDate: new Date().toISOString(),
+      id: Date.now() + Math.random(),
+      isoDate: isoDateString,
       type: type,
       name: name.trim(),
       amount: amount,
       note: note,
       status: 'belum',
     });
+  } else {
+    // Logic penggabungan otomatis dari kasir dipertahankan jika pencatatan berjalan real-time hari ini
+    const existingIndex = debts.findIndex(
+      (d) =>
+        d.status === 'belum' &&
+        d.type === type &&
+        d.name.trim().toLowerCase() === cleanName
+    );
+
+    if (existingIndex !== -1) {
+      debts[existingIndex].amount += amount;
+      debts[existingIndex].note = `${debts[existingIndex].note} | ${note}`;
+      debts[existingIndex].isoDate = isoDateString;
+    } else {
+      debts.push({
+        id: Date.now() + Math.random(),
+        isoDate: isoDateString,
+        type: type,
+        name: name.trim(),
+        amount: amount,
+        note: note,
+        status: 'belum',
+      });
+    }
   }
 
   localStorage.setItem('ib_debts', JSON.stringify(debts));
@@ -541,6 +568,7 @@ async function syncToGoogleSheets() {
     salaries: salaries,
     remainingStocks: remainingStocks,
     subscribers: subscribers,
+    utang: utangList, // Mengirim data Buku Utang Baru ke Sheets
     categories: categories.map((cat) => ({
       id: cat.id,
       name: cat.name,
@@ -562,7 +590,7 @@ async function syncToGoogleSheets() {
       const result = await response.json();
       if (result.status === 'success') {
         alert(
-          'Sinkronisasi Berhasil!\nSeluruh data kasir Anda telah diperbarui ke Google Sheets.'
+          'Sinkronisasi Berhasil!\nSeluruh data kasir & utang Anda telah diperbarui ke Google Sheets.'
         );
       } else {
         alert(
@@ -593,15 +621,19 @@ function switchTab(tab) {
     tabKasirBtn,
     tabPesananBtn,
     tabKasbonBtn,
+    tabUtangBtn, // Added
     tabStockBtn,
     tabLaporanBtn,
   ].forEach((btn) => {
-    btn.className =
-      'px-5 py-2.5 rounded-xl font-bold text-sm bg-primary hover:bg-teal-600 text-white transition';
+    if (btn) {
+      btn.className =
+        'px-5 py-2.5 rounded-xl font-bold text-sm bg-primary hover:bg-teal-600 text-white transition';
+    }
   });
   sectionKasir.classList.add('hidden');
   sectionPesanan.classList.add('hidden');
   sectionKasbon.classList.add('hidden');
+  if (sectionUtang) sectionUtang.classList.add('hidden'); // Added
   sectionStock.classList.add('hidden');
   sectionLaporan.classList.add('hidden');
 
@@ -621,6 +653,13 @@ function switchTab(tab) {
     renderDebts();
     renderExpenses();
     updateKasbonTabStats();
+  } else if (tab === 'utang') { // Added
+    if (tabUtangBtn) {
+      tabUtangBtn.className =
+        'px-5 py-2.5 rounded-xl font-bold text-sm bg-white text-primary shadow-sm transition';
+    }
+    if (sectionUtang) sectionUtang.classList.remove('hidden');
+    renderUtang();
   } else if (tab === 'stock') {
     tabStockBtn.className =
       'px-5 py-2.5 rounded-xl font-bold text-sm bg-white text-primary shadow-sm transition';
@@ -638,31 +677,9 @@ function switchTab(tab) {
 tabKasirBtn.addEventListener('click', () => switchTab('kasir'));
 tabPesananBtn.addEventListener('click', () => switchTab('pesanan'));
 tabKasbonBtn.addEventListener('click', () => switchTab('kasbon'));
+if (tabUtangBtn) tabUtangBtn.addEventListener('click', () => switchTab('utang')); // Added
 tabStockBtn.addEventListener('click', () => switchTab('stock'));
 tabLaporanBtn.addEventListener('click', () => switchTab('laporan'));
-
-function switchFormTab(target) {
-  if (target === 'pegawai') {
-    formTabPegawai.className =
-      'w-1/2 py-2 rounded-lg font-bold text-xs bg-primary text-white transition';
-    formTabPengeluaran.className =
-      'w-1/2 py-2 rounded-lg font-bold text-xs bg-slate-50 text-slate-600 hover:bg-slate-100 transition';
-    formKasbonContainer.classList.remove('hidden');
-    formPengeluaranContainer.classList.add('hidden');
-  } else {
-    formTabPengeluaran.className =
-      'w-1/2 py-2 rounded-lg font-bold text-xs bg-rose-600 text-white transition';
-    formTabPegawai.className =
-      'w-1/2 py-2 rounded-lg font-bold text-xs bg-slate-50 text-slate-600 hover:bg-slate-100 transition';
-    formPengeluaranContainer.classList.remove('hidden');
-    formKasbonContainer.classList.add('hidden');
-  }
-}
-
-formTabPegawai.addEventListener('click', () => switchFormTab('pegawai'));
-formTabPengeluaran.addEventListener('click', () =>
-  switchFormTab('pengeluaran')
-);
 
 // --- LOGIKA HARGA & TIMBANGAN (TAB KASIR) ---
 function getCategoryPrice(cat) {
@@ -1190,6 +1207,7 @@ if (orderCalcAddBtn) {
       normalPrice: normalPrice,
     });
 
+    orderCalcTopic = '';
     orderCalcWeight.value = '';
     orderCalcSpecialPrice.value = '';
 
@@ -1387,26 +1405,6 @@ orderModalConfirm.addEventListener('click', () => {
 
 // --- INPUT KASBON PEGAWAI & PENGELUARAN OPERASIONAL ---
 
-pegawaiDebtForm.addEventListener('submit', (e) => {
-  e.preventDefault();
-  const name = document.getElementById('debt-pegawai-name').value.trim();
-  const amount = parseNominalInput(
-    document.getElementById('debt-pegawai-amount').value
-  );
-  const note =
-    document.getElementById('debt-pegawai-note').value.trim() ||
-    'Kasbon Pegawai';
-
-  if (!name || !amount) return;
-
-  addOrUpdateDebt('pegawai', name, amount, note);
-
-  pegawaiDebtForm.reset();
-  renderDebts();
-  updateKasbonTabStats();
-  alert('Kasbon Pegawai berhasil dicatat!');
-});
-
 kiosExpenseForm.addEventListener('submit', (e) => {
   e.preventDefault();
   const name = document.getElementById('expense-name').value.trim();
@@ -1432,6 +1430,38 @@ kiosExpenseForm.addEventListener('submit', (e) => {
   updateKasbonTabStats();
   alert('Pengeluaran operasional berhasil disimpan!');
 });
+
+// --- INPUT KASBON SECARA LANGSUNG (FITUR BARU 2) ---
+const directDebtForm = document.getElementById('direct-debt-form');
+if (directDebtForm) {
+  // Set default input tanggal kasbon langsung ke hari ini saat reload
+  const directDebtDateEl = document.getElementById('direct-debt-date');
+  if (directDebtDateEl) {
+    directDebtDateEl.value = getTodayDateString();
+  }
+
+  directDebtForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const name = document.getElementById('direct-debt-name').value.trim();
+    const type = document.getElementById('direct-debt-type').value;
+    const dateVal = document.getElementById('direct-debt-date').value;
+    const amount = parseNominalInput(document.getElementById('direct-debt-amount').value);
+    const note = document.getElementById('direct-debt-note').value.trim() || 'Kasbon Langsung';
+
+    if (!name || !amount || !dateVal) return;
+
+    // Memasukkan data kasbon dengan parameter kustom tanggal agar dicatat spesifik berdasarkan tanggal pilihan
+    addOrUpdateDebt(type, name, amount, note, dateVal);
+
+    directDebtForm.reset();
+    if (directDebtDateEl) directDebtDateEl.value = getTodayDateString();
+
+    renderDebts();
+    updateKasbonTabStats();
+    if (activeTab === 'laporan') renderLaporan();
+    alert('Kasbon baru berhasil disimpan secara langsung!');
+  });
+}
 
 // --- RENDER DAFTAR KASBON ---
 function renderDebts() {
@@ -2054,7 +2084,6 @@ fulfillPayPartial.addEventListener('click', () => {
     total: paidCash,
   });
 
-  // Memperbaiki bug typo bawaan system lama (textDebtAmount -> debtAmount)
   addOrUpdateDebt(
     'konsumen',
     activeFulfillOrder.customerName,
@@ -2441,6 +2470,119 @@ function renderStockAndSimulation() {
   }
 }
 
+// ==================== LOGIKA UTANG KIOS (MENU BARU TERPISAH) ====================
+
+// Set default tanggal form utang ke hari ini saat reload
+const utangDateEl = document.getElementById('utang-date');
+if (utangDateEl) {
+  utangDateEl.value = getTodayDateString();
+}
+
+if (utangForm) {
+  utangForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const creditor = document.getElementById('utang-creditor').value.trim();
+    const amount = parseNominalInput(document.getElementById('utang-amount').value);
+    const dateVal = document.getElementById('utang-date').value;
+    const note = document.getElementById('utang-note').value.trim();
+
+    if (!creditor || !amount || !dateVal) return;
+
+    utangList.push({
+      id: Date.now() + Math.random(),
+      date: dateVal,
+      creditor: creditor,
+      amount: amount,
+      note: note,
+      status: 'belum', // 'belum' atau 'lunas'
+    });
+
+    localStorage.setItem('ib_utang', JSON.stringify(utangList));
+    utangForm.reset();
+    if (utangDateEl) utangDateEl.value = getTodayDateString();
+    renderUtang();
+    alert('Catatan utang baru berhasil disimpan!');
+  });
+}
+
+function renderUtang() {
+  const rows = document.getElementById('utang-list-rows');
+  if (!rows) return;
+  rows.innerHTML = '';
+
+  const filtered = utangList.filter((u) => {
+    if (activeUtangFilter === 'unpaid') return u.status === 'belum';
+    return u.status === 'lunas';
+  });
+
+  if (filtered.length === 0) {
+    rows.innerHTML = `<tr><td colspan="5" class="text-center text-slate-400 py-6">Tidak ada catatan utang</td></tr>`;
+    return;
+  }
+
+  filtered.sort((a, b) => new Date(b.date) - new Date(a.date));
+
+  filtered.forEach((u) => {
+    const tr = document.createElement('tr');
+    tr.className = 'border-b hover:bg-slate-50 text-xs sm:text-sm';
+
+    let actionBtn = '';
+    if (u.status === 'belum') {
+      actionBtn = `<button class="pay-utang-btn bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] px-2.5 py-1.5 rounded-lg font-bold shadow-sm transition" data-id="${u.id}">LUNASKAN</button>`;
+    } else {
+      actionBtn = `<button class="delete-utang-btn text-red-500 hover:underline text-xs font-bold" data-id="${u.id}">Hapus Log</button>`;
+    }
+
+    tr.innerHTML = `
+      <td class="py-3 text-slate-500 font-medium">${formatIndonesiaSimpleDate(u.date)}</td>
+      <td class="py-3 font-bold text-dark">${u.creditor}</td>
+      <td class="py-3 text-right font-black text-primary">${formatRupiah(u.amount)}</td>
+      <td class="py-3 pl-4 text-slate-500 text-xs max-w-[200px] truncate" title="${u.note}">${u.note || '-'}</td>
+      <td class="py-3 text-right">${actionBtn}</td>
+    `;
+
+    const payBtn = tr.querySelector('.pay-utang-btn');
+    if (payBtn) {
+      payBtn.addEventListener('click', () => {
+        if (confirm(`Tandai utang kepada "${u.creditor}" sebesar ${formatRupiah(u.amount)} sebagai LUNAS?`)) {
+          u.status = 'lunas';
+          localStorage.setItem('ib_utang', JSON.stringify(utangList));
+          renderUtang();
+        }
+      });
+    }
+
+    const delBtn = tr.querySelector('.delete-utang-btn');
+    if (delBtn) {
+      delBtn.addEventListener('click', () => {
+        if (confirm('Hapus log riwayat utang ini secara permanen dari database lokal?')) {
+          utangList = utangList.filter((x) => x.id !== u.id);
+          localStorage.setItem('ib_utang', JSON.stringify(utangList));
+          renderUtang();
+        }
+      });
+    }
+
+    rows.appendChild(tr);
+  });
+}
+
+if (utangFilterUnpaid && utangFilterPaid) {
+  utangFilterUnpaid.addEventListener('click', () => {
+    activeUtangFilter = 'unpaid';
+    utangFilterUnpaid.className = 'px-3 py-1.5 bg-primary text-white rounded-lg font-bold';
+    utangFilterPaid.className = 'px-3 py-1.5 bg-slate-100 text-slate-600 rounded-lg font-bold hover:bg-slate-200';
+    renderUtang();
+  });
+
+  utangFilterPaid.addEventListener('click', () => {
+    activeUtangFilter = 'paid';
+    utangFilterPaid.className = 'px-3 py-1.5 bg-primary text-white rounded-lg font-bold';
+    utangFilterUnpaid.className = 'px-3 py-1.5 bg-slate-100 text-slate-600 rounded-lg font-bold hover:bg-slate-200';
+    renderUtang();
+  });
+}
+
 // ==================== TAB 5: LAPORAN KEUANGAN ====================
 
 function renderLaporan() {
@@ -2491,6 +2633,14 @@ function renderLaporan() {
   const simStockDisplay = document.getElementById('sim-stock-display');
   const simSalaryDisplay = document.getElementById('sim-salary-display');
   const simNetDisplay = document.getElementById('sim-net-display');
+
+  // HITUNG PENJUALAN KASBON BARU HARI INI DI LAPORAN KEUANGAN (FITUR BARU 2)
+  const simDebtsCreatedDisplay = document.getElementById('sim-debts-created-display');
+  const filteredDebtsCreatedToday = debts.filter((d) => isSameDay(d.isoDate, selectedReportDate));
+  const totalDebtsCreatedToday = filteredDebtsCreatedToday.reduce((sum, d) => sum + d.amount, 0);
+  if (simDebtsCreatedDisplay) {
+    simDebtsCreatedDisplay.innerText = formatRupiah(totalDebtsCreatedToday);
+  }
 
   const totalStockBudget = filteredStocks.reduce(
     (sum, st) => sum + st.budget,
@@ -2693,7 +2843,7 @@ const resetAppBtn = document.getElementById('reset-app-btn');
 if (resetAppBtn) {
   resetAppBtn.addEventListener('click', () => {
     const konfirmasi1 = confirm(
-      '🚨 PERINGATAN:\nTindakan ini akan menghapus SELURUH data transaksi, stok, gaji, dan kasbon di aplikasi ini secara permanen dari browser ini.\n\nApakah Anda yakin ingin melanjutkan?'
+      '🚨 PERINGATAN:\nTindakan ini akan menghapus SELURUH data transaksi, stok, gaji, kasbon, dan utang di aplikasi ini secara permanen dari browser ini.\n\nApakah Anda yakin ingin melanjutkan?'
     );
 
     if (konfirmasi1) {
@@ -2810,7 +2960,6 @@ if (exportReportWaBtn) {
 const nominalInputIds = [
   'base-price',
   'special-price-input',
-  'debt-pegawai-amount',
   'expense-amount',
   'stock-budget-input',
   'salary-lembur-dadan',
@@ -2822,6 +2971,8 @@ const nominalInputIds = [
   'order-calc-special-price',
   'edit-order-dp',
   'fulfill-paid-cash',
+  'direct-debt-amount', // Added
+  'utang-amount', // Added
 ];
 
 nominalInputIds.forEach((id) => {
@@ -2841,3 +2992,4 @@ updateInputPanel();
 updateCartUI();
 updateKasbonTabStats();
 updateRemainingStockUI();
+
