@@ -1,0 +1,1533 @@
+<!DOCTYPE html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Imam Broiler - Kasir Kios</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            colors: {
+              primary: '#2596be',
+              accent: '#d0b27d',
+              dark: '#1e293b',
+            },
+          },
+        },
+      };
+    </script>
+  </head>
+  <body class="bg-slate-50 text-slate-800 font-sans min-h-screen flex flex-col">
+    <!-- Header Brand Imam Broiler -->
+    <header
+      class="bg-primary text-white py-4 px-6 shadow-md flex flex-col md:flex-row justify-between items-center gap-4"
+    >
+      <div class="flex items-center justify-between w-full md:w-auto gap-4">
+        <div>
+          <h1 class="text-2xl font-black tracking-tight text-white">
+            IMAM BROILER
+          </h1>
+          <p class="text-xs text-slate-100 font-medium">
+            Sistem Pencatatan Kasir & Keuangan Kios Offline
+          </p>
+        </div>
+        <!-- Tombol Sinkronisasi ke Google Sheets -->
+        <button
+          id="sync-gsheet-btn"
+          class="bg-amber-500 hover:bg-amber-600 text-white px-4 py-2.5 rounded-xl text-xs font-black shadow transition flex items-center gap-1.5"
+        >
+          <span>🔄</span> Sinkron Sheets
+        </button>
+      </div>
+      <!-- Tab Navigasi Atas -->
+      <div class="flex flex-wrap gap-2 justify-center">
+        <button
+          id="tab-kasir-btn"
+          class="px-5 py-2.5 rounded-xl font-bold text-sm bg-white text-primary shadow-sm transition"
+        >
+          🛒 Kasir & Timbangan
+        </button>
+        <button
+          id="tab-pesanan-btn"
+          class="px-5 py-2.5 rounded-xl font-bold text-sm bg-primary hover:bg-teal-600 text-white transition"
+        >
+          📋 Pesanan / Booking
+        </button>
+        <button
+          id="tab-kasbon-btn"
+          class="px-5 py-2.5 rounded-xl font-bold text-sm bg-primary hover:bg-teal-600 text-white transition"
+        >
+          💸 Buku Kas & Kasbon
+        </button>
+        <button
+          id="tab-stock-btn"
+          class="px-5 py-2.5 rounded-xl font-bold text-sm bg-primary hover:bg-teal-600 text-white transition"
+        >
+          📦 Stok & Gaji
+        </button>
+        <button
+          id="tab-laporan-btn"
+          class="px-5 py-2.5 rounded-xl font-bold text-sm bg-primary hover:bg-teal-600 text-white transition"
+        >
+          📊 Laporan Keuangan
+        </button>
+      </div>
+    </header>
+
+    <!-- Konten Utama Aplikasi -->
+    <main class="flex-1 p-6 max-w-7xl mx-auto w-full">
+      <!-- ==================== TAB 1: KASIR & TIMBANGAN ==================== -->
+      <section
+        id="section-kasir"
+        class="grid grid-cols-1 lg:grid-cols-12 gap-6 w-full"
+      >
+        <!-- Kiri: Area Input & Harga Patokan (7 Kolom) -->
+        <div class="lg:col-span-7 space-y-6">
+          <!-- Panel 1: Patokan Harga Hari Ini -->
+          <div
+            class="bg-white p-5 rounded-2xl shadow-sm border border-slate-100"
+          >
+            <div class="flex justify-between items-center mb-3">
+              <h2 class="font-bold text-dark text-lg">
+                Patokan Harga Hari Ini
+              </h2>
+              <span
+                class="bg-emerald-100 text-emerald-800 text-xs px-3 py-1 rounded-full font-bold"
+                >Aktif</span
+              >
+            </div>
+            <div class="relative">
+              <span
+                class="absolute left-4 top-3.5 text-xl font-bold text-slate-400"
+                >Rp</span
+              >
+              <input
+                type="number"
+                id="base-price"
+                value="35000"
+                class="w-full pl-12 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-2xl font-black text-primary focus:outline-none focus:ring-2 focus:ring-primary transition"
+              />
+            </div>
+            <p class="text-xs text-slate-400 mt-2">
+              *Harga eceran otomatis berpatokan pada harga ini
+            </p>
+          </div>
+
+          <!-- Panel 2: Pilihan Eceran / Potongan Ayam -->
+          <div
+            class="bg-white p-5 rounded-2xl shadow-sm border border-slate-100"
+          >
+            <h2 class="font-bold text-dark text-lg mb-4">
+              Pilih Kategori Eceran
+            </h2>
+            <div
+              class="grid grid-cols-2 sm:grid-cols-3 gap-3"
+              id="category-grid"
+            >
+              <!-- Diisi secara dinamis oleh JavaScript -->
+            </div>
+          </div>
+
+          <!-- Panel 3: Input Jumlah / Berat & Harga Spesial -->
+          <div
+            class="bg-white p-5 rounded-2xl shadow-sm border border-slate-100 space-y-4"
+          >
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <!-- Kolom Input Jumlah/Berat -->
+              <div>
+                <h2
+                  id="input-unit-label"
+                  class="font-bold text-dark text-lg mb-3"
+                >
+                  Input Berat (Kg)
+                </h2>
+                <input
+                  type="number"
+                  id="weight-input"
+                  step="0.01"
+                  placeholder="0.0"
+                  class="w-full p-4 bg-slate-50 border border-slate-200 rounded-xl text-3xl font-black text-center text-dark focus:outline-none focus:ring-2 focus:ring-primary"
+                />
+              </div>
+
+              <!-- Kolom Input Harga Spesial -->
+              <div>
+                <h2
+                  class="font-bold text-amber-800 text-lg mb-3 flex items-center gap-1"
+                >
+                  Harga Spesial
+                  <span class="text-xs font-medium text-slate-400"
+                    >(Opsional)</span
+                  >
+                </h2>
+                <div class="relative">
+                  <span class="absolute left-4 top-4 font-bold text-amber-600"
+                    >Rp</span
+                  >
+                  <input
+                    type="number"
+                    id="special-price-input"
+                    placeholder="Isi untuk rubah harga..."
+                    class="w-full pl-10 pr-4 py-4 bg-amber-50/50 border border-amber-200 rounded-xl text-xl font-bold text-amber-800 placeholder-amber-400/70 focus:outline-none focus:ring-2 focus:ring-amber-500"
+                  />
+                </div>
+              </div>
+            </div>
+
+            <!-- Tombol Cepat Penambah Berat/Pcs -->
+            <div class="grid grid-cols-5 gap-2" id="quick-input-buttons">
+              <!-- Tombol diganti otomatis oleh JS -->
+            </div>
+
+            <!-- Tombol Tambah ke Keranjang -->
+            <button
+              id="add-to-cart-btn"
+              class="w-full bg-primary hover:bg-cyan-600 text-white font-black py-4 rounded-xl mt-2 shadow-lg active:scale-95 transition text-lg"
+            >
+              ➕ TAMBAH KE HITUNGAN
+            </button>
+          </div>
+        </div>
+
+        <!-- Kanan: Ringkasan Hitungan Aktif (5 Kolom) -->
+        <div
+          class="lg:col-span-5 flex flex-col justify-between bg-white p-6 rounded-2xl shadow-sm border border-slate-100 min-h-[500px]"
+        >
+          <div>
+            <div class="flex justify-between items-center mb-4 border-b pb-3">
+              <h2 class="font-black text-dark text-lg">Nota Hitungan</h2>
+              <button
+                id="clear-cart-btn"
+                class="text-xs text-red-500 font-bold hover:underline"
+              >
+                Hapus Semua
+              </button>
+            </div>
+
+            <!-- List Item Keranjang -->
+            <div
+              id="cart-items"
+              class="space-y-3 max-h-[280px] overflow-y-auto pr-2"
+            >
+              <p class="text-center text-slate-400 py-8 text-sm">
+                Belum ada timbangan dimasukkan
+              </p>
+            </div>
+          </div>
+
+          <!-- Total Akhir & Aksi Simpan -->
+          <div class="border-t pt-4 mt-6">
+            <div class="flex justify-between items-center mb-4">
+              <span class="text-slate-500 font-bold">TOTAL HARGA:</span>
+              <span id="cart-total" class="text-3xl font-black text-primary"
+                >Rp 0</span
+              >
+            </div>
+
+            <!-- Opsi Aksi Transaksi -->
+            <div class="space-y-2">
+              <div class="grid grid-cols-2 gap-2">
+                <button
+                  id="checkout-cash"
+                  class="w-full bg-emerald-600 hover:bg-emerald-700 text-white py-3 rounded-xl font-bold text-sm shadow-md active:scale-95 transition"
+                >
+                  💵 Simpan Cash
+                </button>
+                <button
+                  id="checkout-qris"
+                  class="w-full bg-teal-600 hover:bg-teal-700 text-white py-3 rounded-xl font-bold text-sm shadow-md active:scale-95 transition"
+                >
+                  📱 Simpan QRIS
+                </button>
+              </div>
+              <button
+                id="checkout-order-trigger"
+                class="w-full bg-sky-600 hover:bg-sky-700 text-white py-3 rounded-xl font-bold text-md shadow-md active:scale-95 transition"
+              >
+                📋 Booking / Simpan Jadi PESANAN
+              </button>
+              <button
+                id="checkout-debt-trigger"
+                class="w-full bg-amber-500 hover:bg-amber-600 text-white py-3 rounded-xl font-bold text-md active:scale-95 transition"
+              >
+                🤝 Simpan Jadi KASBON Konsumen
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 2: MANAJEMEN PESANAN / BOOKING ==================== -->
+      <section id="section-pesanan" class="hidden space-y-6 w-full">
+        <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-100">
+          <div
+            class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6"
+          >
+            <div>
+              <h2 class="font-black text-dark text-xl flex items-center gap-2">
+                <span>📋</span> Daftar Pesanan & Booking Pelanggan
+              </h2>
+              <p class="text-xs text-slate-400 mt-0.5">
+                Kelola pesanan ayam yang masuk untuk hari ini atau besok
+              </p>
+            </div>
+
+            <!-- Tombol Tambah Pesanan Langsung di Tab Pesanan -->
+            <button
+              id="direct-order-create-btn"
+              class="bg-primary hover:bg-teal-600 text-white px-5 py-3 rounded-xl font-bold text-sm shadow-md active:scale-95 transition flex items-center gap-2"
+            >
+              <span>➕</span> Buat Pesanan Baru
+            </button>
+          </div>
+
+          <!-- FILTER TANGGAL PENGAMBILAN & EKSPOR WHATSAPP -->
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-50 p-4 rounded-2xl border border-slate-200 mb-4">
+            <div class="flex flex-wrap items-center gap-2 text-xs">
+              <span class="font-bold text-slate-500">Filter Tanggal Pengambilan:</span>
+              <input type="date" id="order-date-filter" class="p-2.5 bg-white border border-slate-300 rounded-xl font-bold text-slate-700 focus:outline-none focus:ring-2 focus:ring-primary" />
+              <button id="order-date-reset-btn" class="bg-slate-200 hover:bg-slate-300 text-slate-700 px-4 py-2.5 rounded-xl font-bold transition">
+                Semua Tanggal
+              </button>
+            </div>
+            <!-- Tombol Ekspor WhatsApp -->
+            <button id="export-wa-btn" class="bg-emerald-600 hover:bg-emerald-700 text-white px-5 py-3 rounded-xl font-black text-xs transition flex items-center justify-center gap-2 shadow-sm active:scale-95 w-full sm:w-auto">
+              <span>📲</span> Kirim Rekap Booking ke WA
+            </button>
+          </div>
+
+          <!-- Filter Status Pesanan -->
+          <div class="flex gap-1 text-xs border-b pb-4 mb-4">
+            <button
+              id="order-filter-pending"
+              class="px-4 py-2 bg-primary text-white rounded-xl font-bold transition"
+            >
+              Menunggu Diambil
+            </button>
+            <button
+              id="order-filter-completed"
+              class="px-4 py-2 bg-slate-100 text-slate-600 rounded-xl font-bold hover:bg-slate-200 transition"
+            >
+              Selesai / Diambil / Batal
+            </button>
+            <button
+              id="order-filter-all"
+              class="px-4 py-2 bg-slate-100 text-slate-600 rounded-xl font-bold hover:bg-slate-200 transition"
+            >
+              Semua
+            </button>
+          </div>
+
+          <!-- Tabel Pesanan -->
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="border-b text-slate-400 text-xs font-bold">
+                  <th class="pb-3">Tanggal Pengambilan</th>
+                  <th class="pb-3">Nama Pelanggan</th>
+                  <th class="pb-3">Detail Pesanan Ayam</th>
+                  <th class="pb-3 text-right">Total Harga</th>
+                  <th class="pb-3 text-right">Uang Muka (DP)</th>
+                  <th class="pb-3 pl-4">Catatan / Keterangan</th>
+                  <th class="pb-3">Status</th>
+                  <th class="pb-3 text-right">Aksi Tindakan</th>
+                </tr>
+              </thead>
+              <tbody id="order-list-rows" class="text-sm divide-y">
+                <!-- Diisi secara dinamis oleh JavaScript -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 3: BUKU KAS & KASBON ==================== -->
+      <section id="section-kasbon" class="hidden space-y-6 w-full">
+        <!-- Rangkuman Ringkas Buku Kasbon & Pengeluaran -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div class="bg-amber-50 border border-amber-200 p-4 rounded-2xl flex justify-between items-center shadow-sm">
+            <div>
+              <p class="text-xs font-black text-amber-800 uppercase tracking-wider">Total Kasbon Belum Lunas (Konsumen & Pegawai)</p>
+              <p id="kasbon-total-active" class="text-2xl font-black text-amber-700 mt-1">Rp 0</p>
+            </div>
+            <span class="text-3xl">🤝</span>
+          </div>
+          <div class="bg-rose-50 border border-rose-200 p-4 rounded-2xl flex justify-between items-center shadow-sm">
+            <div>
+              <p class="text-xs font-black text-rose-800 uppercase tracking-wider">Total Pengeluaran Hari Ini</p>
+              <p id="kasbon-total-expenses-today" class="text-2xl font-black text-rose-700 mt-1">Rp 0</p>
+            </div>
+            <span class="text-3xl">💸</span>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <!-- KIRI: Panel Form Input (Kasbon Pegawai & Pengeluaran) -->
+          <div class="lg:col-span-4 space-y-6">
+            <!-- Tombol Switcher Form Input -->
+            <div
+              class="bg-white p-2 rounded-xl border border-slate-100 flex gap-2"
+            >
+              <button
+                id="form-tab-pegawai"
+                class="w-1/2 py-2 rounded-lg font-bold text-xs bg-primary text-white transition"
+              >
+                💼 Kasbon Pegawai
+              </button>
+              <button
+                id="form-tab-pengeluaran"
+                class="w-1/2 py-2 rounded-lg font-bold text-xs bg-slate-50 text-slate-600 hover:bg-slate-100 transition"
+              >
+                📉 Pengeluaran Kios
+              </button>
+            </div>
+
+            <!-- Form 1: Input Kasbon Pegawai -->
+            <div
+              id="form-kasbon-pegawai-container"
+              class="bg-white p-5 rounded-2xl shadow-sm border border-slate-100"
+            >
+              <h2
+                class="font-bold text-dark text-md mb-4 flex items-center gap-2"
+              >
+                <span>💼</span> Catat Kasbon Pegawai
+              </h2>
+              <form id="pegawai-debt-form" class="space-y-3">
+                <div>
+                  <label class="block text-xs font-bold text-slate-500 mb-1"
+                    >Nama Pegawai</label
+                  >
+                  <input
+                    type="text"
+                    id="debt-pegawai-name"
+                    required
+                    class="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl font-bold"
+                    placeholder="Tulis nama pegawai..."
+                  />
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-500 mb-1"
+                    >Nominal Kasbon (Rp)</label
+                  >
+                  <input
+                    type="number"
+                    id="debt-pegawai-amount"
+                    required
+                    class="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl font-bold text-primary"
+                    placeholder="Nominal Rp..."
+                  />
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-500 mb-1"
+                    >Catatan Keterangan</label
+                  >
+                  <textarea
+                    id="debt-pegawai-note"
+                    class="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl text-sm"
+                    placeholder="Contoh: Kasbon untuk bensin atau kasbon mingguan..."
+                  ></textarea>
+                </div>
+                <button
+                  type="submit"
+                  class="w-full bg-primary hover:bg-cyan-600 text-white py-3 rounded-xl font-bold transition"
+                >
+                  Simpan Kasbon Pegawai
+                </button>
+              </form>
+            </div>
+
+            <!-- Form 2: Input Pengeluaran Kios -->
+            <div
+              id="form-pengeluaran-container"
+              class="bg-white p-5 rounded-2xl shadow-sm border border-slate-100 hidden"
+            >
+              <h2
+                class="font-bold text-dark text-md mb-4 flex items-center gap-2 text-rose-700"
+              >
+                <span>📉</span> Catat Pengeluaran Operasional
+              </h2>
+              <form id="kios-expense-form" class="space-y-3">
+                <div>
+                  <label class="block text-xs font-bold text-slate-500 mb-1"
+                    >Jenis Pengeluaran / Barang</label
+                  >
+                  <input
+                    type="text"
+                    id="expense-name"
+                    required
+                    class="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl font-bold"
+                    placeholder="Contoh: Es Batu, Kantong Plastik, Gas..."
+                  />
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-500 mb-1"
+                    >Total Biaya (Rp)</label
+                  >
+                  <input
+                    type="number"
+                    id="expense-amount"
+                    required
+                    class="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl font-bold text-rose-700"
+                    placeholder="Nominal Rp..."
+                  />
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-500 mb-1"
+                    >Keterangan Opsional</label
+                  >
+                  <textarea
+                    id="expense-note"
+                    class="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl text-sm"
+                    placeholder="Contoh: Es batu 2 bal untuk simpan ayam sisa..."
+                  ></textarea>
+                </div>
+                <button
+                  type="submit"
+                  class="w-full bg-rose-600 hover:bg-rose-700 text-white py-3 rounded-xl font-bold transition"
+                >
+                  Simpan Pengeluaran Kios
+                </button>
+              </form>
+            </div>
+          </div>
+
+          <!-- KANAN: Tabel Data (Kasbon & Pengeluaran) -->
+          <div class="lg:col-span-8 space-y-6">
+            <!-- Tabel 1: Kasbon Atif -->
+            <div
+              class="bg-white p-5 rounded-2xl shadow-sm border border-slate-100"
+            >
+              <div
+                class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 mb-4"
+              >
+                <h2 class="font-bold text-dark text-lg flex items-center gap-2">
+                  <span>🤝</span> Daftar Kasbon (Belum Lunas)
+                </h2>
+                <div class="flex gap-1 text-xs">
+                  <button
+                    id="filter-all-btn"
+                    class="px-2.5 py-1.5 bg-slate-200 rounded-lg font-bold"
+                  >
+                    Semua
+                  </button>
+                  <button
+                    id="filter-konsumen-btn"
+                    class="px-2.5 py-1.5 bg-slate-100 rounded-lg text-slate-600 font-bold"
+                  >
+                    Konsumen
+                  </button>
+                  <button
+                    id="filter-pegawai-btn"
+                    class="px-2.5 py-1.5 bg-slate-100 rounded-lg text-slate-600 font-bold"
+                  >
+                    Pegawai
+                  </button>
+                </div>
+              </div>
+
+              <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                  <thead>
+                    <tr class="border-b text-slate-400 text-xs font-bold">
+                      <th class="pb-2">Waktu Pencatatan</th>
+                      <th class="pb-2">Nama</th>
+                      <th class="pb-2">Kategori</th>
+                      <th class="pb-2 text-right">Jumlah Kasbon</th>
+                      <th class="pb-2 pl-4">Keterangan</th>
+                      <th class="pb-2 text-right">Aksi</th>
+                    </tr>
+                  </thead>
+                  <tbody id="debt-list-rows" class="text-sm divide-y">
+                    <!-- Diisi dinamis -->
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- Tabel 2: Pengeluaran Hari Ini -->
+            <div
+              class="bg-white p-5 rounded-2xl shadow-sm border border-slate-100"
+            >
+              <h2
+                class="font-bold text-dark text-lg mb-4 flex items-center gap-2 text-rose-800"
+              >
+                <span>💸</span> Catatan Pengeluaran Hari Ini
+              </h2>
+              <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                  <thead>
+                    <tr class="border-b text-slate-400 text-xs font-bold">
+                      <th class="pb-2">Waktu Keluar</th>
+                      <th class="pb-2">Keperluan / Barang</th>
+                      <th class="pb-2 pl-4">Keterangan Tambahan</th>
+                      <th class="pb-2 text-right">Biaya</th>
+                      <th class="pb-2 text-right">Aksi</th>
+                    </tr>
+                  </thead>
+                  <tbody id="expense-list-rows" class="text-sm divide-y">
+                    <!-- Diisi dinamis -->
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 4: STOK & GAJI KARYAWAN ==================== -->
+      <section id="section-stock" class="hidden space-y-6 w-full">
+        <!-- Filter Tanggal Stok -->
+        <div
+          class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 flex flex-col sm:flex-row justify-between items-center gap-4"
+        >
+          <div>
+            <h2 class="font-bold text-dark text-lg">
+              Stok Masuk & Pengaturan Gaji
+            </h2>
+            <p class="text-xs text-slate-400">
+              Pilih tanggal untuk menambah stok atau mengatur gaji pada hari tertentu
+            </p>
+          </div>
+          <div class="flex items-center gap-2 w-full sm:w-auto">
+            <input
+              type="date"
+              id="sim-date-filter"
+              class="w-full sm:w-auto p-3 bg-slate-50 border border-slate-200 rounded-xl font-bold text-slate-700 focus:outline-none focus:ring-2 focus:ring-primary"
+            />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <!-- KIRI: Panel Input Stok & Atur Gaji Karyawan (5 Kolom) -->
+          <div class="lg:col-span-5 space-y-6">
+            <!-- Form Input Stok Ayam Masuk -->
+            <div
+              class="bg-white p-5 rounded-2xl shadow-sm border border-slate-100 space-y-3"
+            >
+              <h2
+                class="font-black text-dark text-md flex items-center gap-2 text-sky-800"
+              >
+                <span>📦</span> Input Stok Masuk / Restock Ayam
+              </h2>
+              <p class="text-xs text-slate-400">
+                *Tambahkan pencatatan stok ayam yang dipasok ke kios hari ini
+                beserta biayanya
+              </p>
+              <form id="stock-form" class="space-y-3 pt-2">
+                <div class="grid grid-cols-2 gap-3">
+                  <div>
+                    <label class="block text-xs font-bold text-slate-500 mb-1"
+                      >Jumlah Pasokan (Kg)</label
+                    >
+                    <input
+                      type="number"
+                      id="stock-weight-input"
+                      step="0.01"
+                      required
+                      class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl font-black text-sm"
+                      placeholder="0.00"
+                    />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-bold text-slate-500 mb-1"
+                      >Total Modal Pembelian (Rp)</label
+                    >
+                    <input
+                      type="number"
+                      id="stock-budget-input"
+                      required
+                      class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl font-black text-sm text-sky-700"
+                      placeholder="Rp..."
+                    />
+                  </div>
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-500 mb-1"
+                    >Keterangan / Sesi Stok</label
+                  >
+                  <input
+                    type="text"
+                    id="stock-note-input"
+                    class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs"
+                    placeholder="Contoh: Stok Pagi, Restock Sore..."
+                  />
+                </div>
+                <button
+                  type="submit"
+                  class="w-full bg-primary hover:bg-cyan-600 text-white py-3 rounded-xl font-black text-xs transition shadow-md active:scale-95"
+                >
+                  ➕ TAMBAH STOK (RESTOCK)
+                </button>
+              </form>
+            </div>
+
+            <!-- Form Input / Atur Gaji Karyawan Tetap & Daily Worker -->
+            <div
+              class="bg-white p-5 rounded-2xl shadow-sm border border-slate-100 space-y-4"
+            >
+              <div>
+                <h2
+                  class="font-black text-dark text-md flex items-center gap-2 text-amber-800"
+                >
+                  <span>💼</span> Atur Gaji & Lemburan Karyawan
+                </h2>
+                <p class="text-[11px] text-slate-400 mt-0.5">
+                  *Gaji Karyawan Tetap (Dadan, Rafli, Hadad) otomatis Rp 105.000 per hari
+                </p>
+              </div>
+
+              <form id="salary-form" class="space-y-4 pt-1">
+                <!-- Karyawan Tetap Pokok & Lembur -->
+                <div class="space-y-2 border-b pb-3">
+                  <p class="text-xs font-black text-slate-600 uppercase tracking-wider">Lemburan Karyawan Tetap:</p>
+                  
+                  <!-- Dadan -->
+                  <div class="grid grid-cols-12 gap-2 items-center">
+                    <span class="col-span-4 text-xs font-bold text-slate-700">Dadan (105k)</span>
+                    <div class="col-span-8 relative">
+                      <span class="absolute left-2.5 top-1.5 text-[10px] font-bold text-slate-400">Rp</span>
+                      <input type="number" id="salary-lembur-dadan" placeholder="Lembur Dadan..." class="w-full pl-8 pr-2 py-1 bg-slate-50 border border-slate-200 rounded-lg text-xs font-bold text-amber-700" />
+                    </div>
+                  </div>
+                  
+                  <!-- Rafli -->
+                  <div class="grid grid-cols-12 gap-2 items-center">
+                    <span class="col-span-4 text-xs font-bold text-slate-700">Rafli (105k)</span>
+                    <div class="col-span-8 relative">
+                      <span class="absolute left-2.5 top-1.5 text-[10px] font-bold text-slate-400">Rp</span>
+                      <input type="number" id="salary-lembur-rafli" placeholder="Lembur Rafli..." class="w-full pl-8 pr-2 py-1 bg-slate-50 border border-slate-200 rounded-lg text-xs font-bold text-amber-700" />
+                    </div>
+                  </div>
+                  
+                  <!-- Hadad -->
+                  <div class="grid grid-cols-12 gap-2 items-center">
+                    <span class="col-span-4 text-xs font-bold text-slate-700">Hadad (105k)</span>
+                    <div class="col-span-8 relative">
+                      <span class="absolute left-2.5 top-1.5 text-[10px] font-bold text-slate-400">Rp</span>
+                      <input type="number" id="salary-lembur-hadad" placeholder="Lembur Hadad..." class="w-full pl-8 pr-2 py-1 bg-slate-50 border border-slate-200 rounded-lg text-xs font-bold text-amber-700" />
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Karyawan Tambahan / Daily Worker -->
+                <div class="space-y-2 border-b pb-3">
+                  <p class="text-xs font-black text-slate-600 uppercase tracking-wider">Karyawan Tambahan (Daily Worker):</p>
+                  <div class="space-y-2">
+                    <input
+                      type="text"
+                      id="salary-dw-name"
+                      placeholder="Nama Daily Worker..."
+                      class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold"
+                    />
+                    <div class="grid grid-cols-2 gap-2">
+                      <div class="relative">
+                        <span class="absolute left-2.5 top-2.5 text-[10px] font-bold text-slate-400">Gaji: Rp</span>
+                        <input type="number" id="salary-dw-base" placeholder="Pokok..." class="w-full pl-12 pr-2 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs font-bold text-slate-700" />
+                      </div>
+                      <div class="relative">
+                        <span class="absolute left-2.5 top-2.5 text-[10px] font-bold text-slate-400">Lbr: Rp</span>
+                        <input type="number" id="salary-dw-lembur" placeholder="Lemburan..." class="w-full pl-12 pr-2 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs font-bold text-amber-700" />
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div>
+                  <label class="block text-xs font-bold text-slate-500 mb-1"
+                    >Catatan Gaji / Lembur</label
+                  >
+                  <input
+                    type="text"
+                    id="salary-note-input"
+                    class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs"
+                    placeholder="Contoh: Dadan lembur potong ayam, daily worker pengganti..."
+                  />
+                </div>
+                <button
+                  type="submit"
+                  class="w-full bg-amber-600 hover:bg-amber-700 text-white py-3 rounded-xl font-black text-xs transition shadow-md active:scale-95"
+                >
+                  💾 SIMPAN ATURAN GAJI HARI INI
+                </button>
+              </form>
+            </div>
+          </div>
+
+          <!-- KANAN: Histori Stok Masuk (7 Kolom) -->
+          <div class="lg:col-span-7 space-y-6">
+            <!-- Histori Stok Masuk Hari Ini -->
+            <div
+              class="bg-white p-5 rounded-2xl shadow-sm border border-slate-100 space-y-3"
+            >
+              <h2 class="font-bold text-dark text-md">
+                Daftar Stok Masuk Pada Tanggal Terpilih
+              </h2>
+              <div class="overflow-x-auto">
+                <table class="w-full text-left">
+                  <thead>
+                    <tr class="border-b text-slate-400 text-xs font-bold">
+                      <th class="pb-2">Waktu Pasok</th>
+                      <th class="pb-2">Jumlah (Kg)</th>
+                      <th class="pb-2 text-right">Modal Belanja</th>
+                      <th class="pb-2 pl-4">Keterangan</th>
+                      <th class="pb-2 text-right">Aksi</th>
+                    </tr>
+                  </thead>
+                  <tbody
+                    id="stock-history-rows"
+                    class="text-xs sm:text-sm divide-y"
+                  >
+                    <!-- Diisi secara dinamis -->
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 5: LAPORAN KEUANGAN ==================== -->
+      <section id="section-laporan" class="hidden space-y-6 w-full">
+        <!-- Filter Tanggal Modern -->
+        <div
+          class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 flex flex-col sm:flex-row justify-between items-center gap-4"
+        >
+          <div>
+            <h2 class="font-bold text-dark text-lg">
+              Laporan & Riwayat Keuangan
+            </h2>
+            <p class="text-xs text-slate-400">
+              Atur filter di bawah ini untuk melihat rekapan transaksi tanggal tertentu
+            </p>
+          </div>
+          <div class="flex items-center gap-2 w-full sm:w-auto">
+            <input
+              type="date"
+              id="report-date-filter"
+              class="w-full sm:w-auto p-3 bg-slate-50 border border-slate-200 rounded-xl font-bold text-slate-700 focus:outline-none focus:ring-2 focus:ring-primary"
+            />
+            <button
+              id="reset-date-filter-btn"
+              class="bg-slate-100 hover:bg-slate-200 text-slate-700 px-4 py-3 rounded-xl font-bold text-xs transition whitespace-nowrap"
+            >
+              Semua Waktu
+            </button>
+            <button
+              id="reset-date-filter-btn"
+              class="bg-slate-100 hover:bg-slate-200 text-slate-700 px-4 py-3 rounded-xl font-bold text-xs transition whitespace-nowrap"
+            >
+              Semua Waktu
+            </button>
+            <!-- Tombol Kirim WA Laporan Keuangan (Tambahkan ini) -->
+            <button
+              id="export-report-wa-btn"
+              class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-3 rounded-xl font-black text-xs transition flex items-center justify-center gap-1.5 shadow-sm active:scale-95 whitespace-nowrap"
+            >
+              <span>📲</span> Kirim Laporan ke WA
+            </button>
+          </div>
+        </div>
+
+        <!-- Ringkasan Kas / Finansial Kios (4 Grid) -->
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-6">
+          <!-- 1. Total Penjualan (Cash & QRIS) -->
+          <div class="bg-emerald-50 border border-emerald-100 p-5 rounded-2xl">
+            <p
+              class="text-emerald-800 text-sm font-bold flex items-center gap-1.5"
+            >
+              <span>🟢</span> Penjualan (Cash & QRIS)
+            </p>
+            <p
+              id="stats-cash"
+              class="text-3xl font-black text-emerald-700 mt-2"
+            >
+              Rp 0
+            </p>
+            <p class="text-[10px] text-emerald-600 mt-1">
+              *Uang masuk gabungan dari Cash & QRIS
+            </p>
+          </div>
+
+          <!-- 2. Total Pengeluaran Kios -->
+          <div class="bg-rose-50 border border-rose-100 p-5 rounded-2xl">
+            <p
+              class="text-rose-800 text-sm font-bold flex items-center gap-1.5"
+            >
+              <span>🔴</span> Total Pengeluaran Kios
+            </p>
+            <p
+              id="stats-expenses"
+              class="text-3xl font-black text-rose-700 mt-2"
+            >
+              Rp 0
+            </p>
+            <p class="text-[10px] text-rose-600 mt-1">
+              *Uang keluar operasional lapak ayam
+            </p>
+          </div>
+
+          <!-- 3. Saldo Bersih (Uang di Laci) -->
+          <div
+            class="bg-sky-50 border border-sky-100 p-5 rounded-2xl shadow-sm"
+          >
+            <p class="text-sky-800 text-sm font-bold flex items-center gap-1.5">
+              <span>💼</span> Uang Kas Bersih (Di Laci)
+            </p>
+            <p id="stats-net" class="text-3xl font-black text-primary mt-2">
+              Rp 0
+            </p>
+            <p class="text-[10px] text-sky-600 mt-1">
+              *Rumus: [Penjualan Tunai - Pengeluaran]
+            </p>
+          </div>
+
+          <!-- 4. Kasbon Belum Lunas (Total Berjalan) -->
+          <div class="bg-amber-50 border border-amber-100 p-5 rounded-2xl">
+            <p
+              class="text-amber-800 text-sm font-bold flex items-center gap-1.5"
+            >
+              <span>🟡</span> Total Kasbon Atif (Belum Lunas)
+            </p>
+            <p
+              id="stats-debt-total"
+              class="text-3xl font-black text-amber-700 mt-2"
+            >
+              Rp 0
+            </p>
+            <p class="text-[10px] text-amber-600 mt-1">
+              *Gabungan kasbon Konsumen & Pegawai
+            </p>
+          </div>
+        </div>
+
+        <!-- Ringkasan Simulasi Laba Rugi Hari Ini (Pindahan) -->
+        <div
+          class="bg-white p-6 rounded-2xl shadow-sm border border-slate-100 space-y-4"
+        >
+          <h2 class="font-black text-dark text-lg flex items-center gap-2">
+            <span>📊</span> Simulasi Pendapatan Bersih Harian
+          </h2>
+          <p class="text-xs text-slate-400 mt-0.5">
+            Rumus: [Uang Penjualan (Cash + QRIS)] - [Pengeluaran] - [Modal Stok] - [Gaji Karyawan]
+          </p>
+
+          <div class="border-t pt-4 space-y-3 text-sm">
+            <div class="flex justify-between items-center text-slate-600">
+              <span>(+) Pendapatan Penjualan (Cash & QRIS)</span>
+              <span
+                id="sim-sales-display"
+                class="font-bold text-emerald-600"
+                >Rp 0</span
+              >
+            </div>
+            <div class="flex justify-between items-center text-slate-600">
+              <span>(-) Pengeluaran Operasional Lapak</span>
+              <span
+                id="sim-expenses-display"
+                class="font-bold text-rose-600"
+                >Rp 0</span
+              >
+            </div>
+            <div class="flex justify-between items-center text-slate-600">
+              <span>(-) Modal Pembelian / Restock Ayam</span>
+              <span id="sim-stock-display" class="font-bold text-sky-600"
+                >Rp 0</span
+              >
+            </div>
+            <div class="flex justify-between items-center text-slate-600">
+              <span>(-) Gaji Karyawan Pokok + Lemburan (Tetap & DW)</span>
+              <span id="sim-salary-display" class="font-bold text-amber-700"
+                >Rp 0</span
+              >
+            </div>
+            <div
+              class="border-t border-dashed pt-4 flex justify-between items-center"
+            >
+              <span class="font-black text-dark"
+                >ESTIMASI LABA BERSIH HARIAN:</span
+              >
+              <span
+                id="sim-net-display"
+                class="text-2xl font-black text-primary"
+                >Rp 0</span
+              >
+            </div>
+          </div>
+        </div>
+
+        <!-- Riwayat Penjualan & Pengeluaran -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <!-- Sisi Kiri: Log Riwayat Penjualan (8 Kolom) -->
+          <div
+            class="bg-white p-5 rounded-2xl shadow-sm border border-slate-100 lg:col-span-8"
+          >
+            <h2
+              class="font-bold text-dark text-lg mb-4 flex items-center gap-2"
+            >
+              <span>🛒</span> Log Detail Transaksi Penjualan
+            </h2>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left">
+                <thead>
+                  <tr class="border-b text-slate-400 text-xs font-bold">
+                    <th class="pb-2">Waktu / Tanggal</th>
+                    <th class="pb-2">Detail Pesanan Ayam</th>
+                    <th class="pb-2">Metode Bayar</th>
+                    <th class="pb-2 text-right">Total Pendapatan</th>
+                  </tr>
+                </thead>
+                <tbody id="sales-history-rows" class="text-sm divide-y">
+                  <!-- Diisi dinamis -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Sisi Kanan: Log Riwayat Pengeluaran (4 Kolom) -->
+          <div
+            class="bg-white p-5 rounded-2xl shadow-sm border border-slate-100 lg:col-span-4"
+          >
+            <h2
+              class="font-bold text-rose-800 text-lg mb-4 flex items-center gap-2"
+            >
+              <span>📉</span> Log Operasional Keluar
+            </h2>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left">
+                <thead>
+                  <tr class="border-b text-slate-400 text-xs font-bold">
+                    <th class="pb-2">Waktu</th>
+                    <th class="pb-2">Barang</th>
+                    <th class="pb-2 text-right">Biaya</th>
+                  </tr>
+                </thead>
+                <tbody id="expense-history-rows" class="text-sm divide-y">
+                  <!-- Diisi dinamis -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+      <!-- Area Pengaturan & Reset Aplikasi (Tambahkan Kode Ini) -->
+      <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-100 flex flex-col sm:flex-row justify-between items-center gap-4 mt-6">
+        <div>
+          <h3 class="font-bold text-rose-800 text-sm flex items-center gap-1.5">
+            <span>⚠️</span> Pengaturan Sistem & Reset Database
+          </h3>
+          <p class="text-xs text-slate-400 mt-1">
+            Tombol ini akan menghapus seluruh data lokal di perangkat ini secara permanen. Pastikan Anda sudah mensinkronkan data Anda ke Google Sheets sebelum menghapus.
+          </p>
+        </div>
+        <button
+          id="reset-app-btn"
+          class="bg-red-600 hover:bg-red-700 text-white px-5 py-3 rounded-xl font-bold text-xs shadow-md transition whitespace-nowrap active:scale-95"
+        >
+          🚨 Hapus Semua Data Aplikasi
+        </button>
+      </div>
+    </main>
+
+    <!-- ==================== MODAL 1: KASBON KONSUMEN (FROM KASIR) ==================== -->
+    <div
+      id="debt-modal"
+      class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 hidden z-50"
+    >
+      <div class="bg-white rounded-2xl p-6 max-w-md w-full space-y-4 shadow-xl">
+        <h3 class="text-lg font-black text-dark">
+          Simpan Sebagai Kasbon Konsumen
+        </h3>
+        <div>
+          <label class="block text-xs font-bold text-slate-500 mb-1"
+            >Nama Konsumen / Pelanggan *</label
+          >
+          <input
+            type="text"
+            id="debt-customer-name"
+            class="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl font-bold focus:outline-none focus:ring-2 focus:ring-primary"
+            placeholder="Tulis nama pembeli..."
+          />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-500 mb-1"
+            >Catatan Tambahan (Opsional)</label
+          >
+          <input
+            type="text"
+            id="debt-customer-note"
+            class="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary"
+            placeholder="Contoh: Ambil pagi, bayar sore..."
+          />
+        </div>
+        <div class="flex gap-2">
+          <button
+            id="debt-modal-cancel"
+            class="w-1/2 bg-slate-100 hover:bg-slate-200 text-slate-700 py-3 rounded-xl font-bold transition"
+          >
+            Batal
+          </button>
+          <button
+            id="debt-modal-confirm"
+            class="w-1/2 bg-amber-500 hover:bg-amber-600 text-white py-3 rounded-xl font-bold transition"
+          >
+            Simpan Kasbon
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== MODAL 2: DETAIL/BUAT PESANAN (BOOKING DENGAN KALKULATOR & DP) ==================== -->
+    <div
+      id="order-modal"
+      class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 hidden z-50 overflow-y-auto"
+    >
+      <div class="bg-white rounded-2xl p-6 max-w-4xl w-full shadow-xl my-8">
+        <!-- Header -->
+        <div class="flex justify-between items-center border-b pb-3 mb-4">
+          <div class="flex items-center gap-2 text-primary">
+            <span class="text-2xl">📋</span>
+            <h3 id="order-modal-title" class="text-lg font-black text-dark">
+              Buat Pesanan Baru
+            </h3>
+          </div>
+          <button
+            id="order-modal-close"
+            class="text-slate-400 hover:text-slate-600 text-xl font-bold"
+          >
+            ×
+          </button>
+        </div>
+
+        <!-- Grid Layout -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <!-- KIRI: Identitas & Kalkulator (7 Kolom) -->
+          <div
+            class="lg:col-span-7 space-y-4 lg:border-r lg:pr-6 border-slate-100"
+          >
+            <!-- 1. Identitas Pelanggan -->
+            <div
+              class="bg-slate-50 p-4 rounded-xl border border-slate-100 space-y-3"
+            >
+              <p
+                class="text-xs font-black text-primary uppercase tracking-wider"
+              >
+                1. Identitas Pelanggan
+              </p>
+              <div>
+                <label class="block text-xs font-bold text-slate-500 mb-1"
+                  >Nama Pemesan / Pelanggan *</label
+                >
+                <input
+                  type="text"
+                  id="order-customer-name"
+                  class="w-full p-2.5 bg-white border border-slate-200 rounded-xl font-bold focus:ring-2 focus:ring-primary focus:outline-none"
+                  placeholder="Ketik nama pembeli..."
+                />
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+                <div>
+                  <label class="block text-xs font-bold text-slate-500 mb-1"
+                    >Rencana Ambil *</label
+                  >
+                  <input
+                    type="date"
+                    id="order-pickup-date"
+                    class="w-full p-2.5 bg-white border border-slate-200 rounded-xl font-bold text-xs focus:ring-2 focus:ring-primary focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-emerald-700 mb-1"
+                    >Uang Muka/DP</label
+                  >
+                  <input
+                    type="number"
+                    id="order-dp-input"
+                    placeholder="0"
+                    class="w-full p-2.5 bg-white border border-slate-200 rounded-xl font-bold text-xs text-emerald-600 focus:ring-2 focus:ring-primary focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-teal-700 mb-1"
+                    >Metode DP</label
+                  >
+                  <select
+                    id="order-dp-method"
+                    class="w-full p-2.5 bg-white border border-slate-200 rounded-xl font-bold text-xs text-teal-700 focus:ring-2 focus:ring-primary focus:outline-none"
+                  >
+                    <option value="Cash">Cash</option>
+                    <option value="QRIS">QRIS</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-500 mb-1"
+                    >Keterangan</label
+                  >
+                  <input
+                    type="text"
+                    id="order-note"
+                    class="w-full p-2.5 bg-white border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-primary focus:outline-none"
+                    placeholder="Potong 10..."
+                  />
+                </div>
+              </div>
+            </div>
+
+            <!-- 2. Kalkulator Timbangan Pesanan (Terintegrasi Penuh) -->
+            <div
+              class="bg-white p-4 rounded-xl border border-slate-200 space-y-3"
+            >
+              <p
+                class="text-xs font-black text-primary uppercase tracking-wider"
+              >
+                2. Kalkulator Timbangan Pesanan
+              </p>
+
+              <!-- Dropdown Kategori Barang -->
+              <div>
+                <label class="block text-xs font-bold text-slate-500 mb-1"
+                  >Pilih Jenis Ayam / Sampingan</label
+                >
+                <select
+                  id="order-calc-category"
+                  class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl font-bold focus:ring-2 focus:ring-primary focus:outline-none text-sm"
+                >
+                  <!-- Diisi dinamis oleh JavaScript -->
+                </select>
+              </div>
+
+              <!-- Input Berat & Harga Spesial -->
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label
+                    id="order-calc-unit-label"
+                    class="block text-xs font-bold text-slate-500 mb-1"
+                    >Input Berat (Kg)</label
+                  >
+                  <input
+                    type="number"
+                    id="order-calc-weight"
+                    step="0.01"
+                    class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl font-black text-lg text-center focus:ring-2 focus:ring-primary focus:outline-none"
+                    placeholder="0.00"
+                  />
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-amber-800 mb-1"
+                    >Harga Spesial (Rupiah / Opsional)</label
+                  >
+                  <input
+                    type="number"
+                    id="order-calc-special-price"
+                    class="w-full p-2.5 bg-amber-50/50 border border-amber-200 rounded-xl font-bold text-amber-800 text-center focus:ring-2 focus:ring-amber-500 focus:outline-none"
+                    placeholder="Isi untuk ubah harga..."
+                  />
+                </div>
+              </div>
+
+              <!-- Tombol Masukkan Barang -->
+              <button
+                id="order-calc-add-btn"
+                class="w-full bg-primary hover:bg-cyan-600 text-white font-black py-3 rounded-xl transition shadow-md active:scale-95"
+              >
+                ➕ TAMBAHKAN BARANG KE DAFTAR
+              </button>
+            </div>
+          </div>
+
+          <!-- KANAN: Rincian Daftar Item Belanja (5 Kolom) -->
+          <div
+            class="lg:col-span-5 flex flex-col justify-between min-h-[350px]"
+          >
+            <div>
+              <p
+                class="text-xs font-black text-primary uppercase tracking-wider mb-3"
+              >
+                3. Rincian Belanja Booking
+              </p>
+
+              <!-- Keranjang Pesanan -->
+              <div
+                id="order-cart-items"
+                class="space-y-2 max-h-[250px] overflow-y-auto pr-1"
+              >
+                <p class="text-center text-slate-400 py-8 text-xs">
+                  Belum ada rincian ayam dimasukkan
+                </p>
+              </div>
+            </div>
+
+            <!-- Total Akhir & Actions -->
+            <div class="border-t pt-4 mt-4 space-y-3">
+              <div class="flex justify-between items-center">
+                <span class="text-xs font-bold text-slate-500"
+                  >TOTAL BELANJA:</span
+                >
+                <span
+                  id="order-cart-total"
+                  class="text-2xl font-black text-primary"
+                  >Rp 0</span
+                >
+              </div>
+
+              <div class="flex gap-2">
+                <button
+                  id="order-modal-cancel"
+                  class="w-1/3 bg-slate-100 hover:bg-slate-200 text-slate-700 py-3.5 rounded-xl font-bold text-xs transition"
+                >
+                  Batal
+                </button>
+                <button
+                  id="order-modal-confirm"
+                  class="w-2/3 bg-emerald-600 hover:bg-emerald-700 text-white py-3.5 rounded-xl font-black text-xs transition shadow-md active:scale-95"
+                >
+                  💾 Simpan Booking Pesanan
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== MODAL EXTRA: EDIT PESANAN ==================== -->
+    <div
+      id="edit-order-modal"
+      class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 hidden z-50 overflow-y-auto"
+    >
+      <div class="bg-white rounded-2xl p-6 max-w-3xl w-full shadow-xl my-8">
+        <div class="flex justify-between items-center border-b pb-3 mb-4">
+          <h3 class="text-lg font-black text-dark flex items-center gap-2">
+            <span>✏️</span> Edit Detail Pesanan
+          </h3>
+          <button
+            id="edit-order-close"
+            class="text-slate-400 hover:text-slate-600 text-xl font-bold"
+          >
+            ×
+          </button>
+        </div>
+        <div class="space-y-4">
+          <div class="grid grid-cols-1 sm:grid-cols-4 gap-4">
+            <div>
+              <label class="block text-xs font-bold text-slate-500 mb-1"
+                >Nama Pemesan / Pelanggan *</label
+              >
+              <input
+                type="text"
+                id="edit-order-name"
+                class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl font-bold focus:outline-none focus:ring-2 focus:ring-primary"
+              />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-500 mb-1"
+                >Tanggal Pengambilan *</label
+              >
+              <input
+                type="date"
+                id="edit-order-date"
+                class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl font-bold focus:outline-none focus:ring-2 focus:ring-primary"
+              />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-emerald-700 mb-1"
+                >Uang Muka / DP (Rp)</label
+              >
+              <input
+                type="number"
+                id="edit-order-dp"
+                class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl font-bold text-emerald-600 focus:outline-none focus:ring-2 focus:ring-primary"
+              />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-teal-700 mb-1"
+                >Metode DP</label
+              >
+              <select
+                id="edit-order-dp-method"
+                class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl font-bold text-teal-800 focus:outline-none focus:ring-2 focus:ring-primary"
+              >
+                <option value="Cash">Cash</option>
+                <option value="QRIS">QRIS</option>
+              </select>
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-500 mb-1"
+              >Catatan Tambahan (Opsional)</label
+            >
+            <input
+              type="text"
+              id="edit-order-note"
+              class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary"
+            />
+          </div>
+
+          <div class="border-t pt-4">
+            <div class="flex justify-between items-center mb-2">
+              <p
+                class="text-xs font-black text-primary uppercase tracking-wider"
+              >
+                Item Pesanan
+              </p>
+              <button
+                id="edit-order-add-item-btn"
+                class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs px-3 py-1.5 rounded-lg font-bold transition"
+              >
+                ➕ Tambah Item
+              </button>
+            </div>
+            <div
+              id="edit-order-items-container"
+              class="space-y-3 max-h-[250px] overflow-y-auto pr-1"
+            >
+              <!-- Diisi dinamis -->
+            </div>
+          </div>
+
+          <div class="border-t pt-4 flex justify-between items-center">
+            <div>
+              <span class="text-xs font-bold text-slate-500">TOTAL EDIT:</span>
+              <span
+                id="edit-order-total-display"
+                class="text-2xl font-black text-primary block"
+                >Rp 0</span
+              >
+            </div>
+            <div class="flex gap-2 justify-end w-full sm:w-auto">
+              <button
+                id="edit-order-save-btn"
+                class="bg-emerald-600 hover:bg-emerald-700 text-white px-6 py-3 rounded-xl font-black text-xs transition shadow-md active:scale-95"
+              >
+                💾 Simpan Revisi Pesanan
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== MODAL 3: PROSES AMBIL / SELESAIKAN PESANAN ==================== -->
+    <div
+      id="fulfill-order-modal"
+      class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 hidden z-50"
+    >
+      <div class="bg-white rounded-2xl p-6 max-w-md w-full space-y-4 shadow-xl">
+        <h3
+          class="text-lg font-black text-dark flex items-center gap-2 text-emerald-600"
+        >
+          <span>✅</span> Selesaikan & Ambil Pesanan
+        </h3>
+        <div class="bg-slate-50 p-4 rounded-xl border border-slate-100 space-y-2">
+          <p class="text-xs text-slate-500">
+            Pesanan atas nama <strong id="fulfill-customer-name" class="text-dark">...</strong>
+          </p>
+          <div id="fulfill-total-amount" class="space-y-0.5">
+            <!-- Diisi rincian pembayaran sisa dan DP secara dinamis -->
+          </div>
+        </div>
+
+        <div class="bg-slate-50 p-3 rounded-xl border border-slate-100">
+          <p class="text-[10px] font-bold text-slate-400 uppercase">
+            Item yang diambil:
+          </p>
+          <p
+            id="fulfill-items-details"
+            class="text-xs font-semibold text-slate-700 mt-1"
+          >
+            ...
+          </p>
+        </div>
+
+        <!-- OPSI KURANG BAYAR (BAYAR SEBAGIAN) -->
+        <div
+          class="border-t border-slate-100 pt-3 space-y-2 bg-amber-50/30 p-3 rounded-xl border border-amber-100"
+        >
+          <p
+            class="text-xs font-black text-amber-800 uppercase tracking-wider flex items-center gap-1"
+          >
+            <span>💸</span> Bayar Sebagian (Sisa Kurang Bayar)
+          </p>
+          <div class="grid grid-cols-3 gap-2">
+            <div>
+              <label class="block text-[9px] font-bold text-slate-500 mb-1"
+                >Dibayarkan</label
+              >
+              <input
+                type="number"
+                id="fulfill-paid-cash"
+                class="w-full p-2 bg-white border border-slate-200 rounded-xl text-xs font-black text-emerald-700 focus:outline-none focus:ring-2 focus:ring-primary"
+                placeholder="0"
+              />
+            </div>
+            <div>
+              <label class="block text-[9px] font-bold text-slate-500 mb-1"
+                >Metode</label
+              >
+              <select
+                id="fulfill-partial-method"
+                class="w-full p-2 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-700 focus:outline-none"
+              >
+                <option value="Cash">Cash</option>
+                <option value="QRIS">QRIS</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[9px] font-bold text-slate-500 mb-1"
+                >Sisa Kasbon</label
+              >
+              <input
+                type="text"
+                id="fulfill-debt-remaining"
+                class="w-full p-2 bg-slate-100 border border-slate-200 rounded-xl text-xs font-black text-amber-700 cursor-not-allowed"
+                readonly
+                value="Rp 0"
+              />
+            </div>
+          </div>
+          <button
+            id="fulfill-pay-partial"
+            class="w-full bg-sky-600 hover:bg-sky-700 text-white py-2 rounded-xl font-bold text-xs transition shadow-sm active:scale-95 mt-1"
+          >
+            💾 Simpan Bayar Sebagian & Sisa Kasbon
+          </button>
+        </div>
+
+        <p class="text-xs text-slate-400 border-t border-slate-100 pt-3">
+          *Atau pilih pelunasan sisa secara penuh:
+        </p>
+
+        <div class="grid grid-cols-3 gap-2">
+          <button
+            id="fulfill-pay-cash"
+            class="bg-emerald-600 hover:bg-emerald-700 text-white py-2.5 rounded-xl font-bold text-xs transition shadow-sm"
+          >
+            💵 Lunas Cash
+          </button>
+          <button
+            id="fulfill-pay-qris"
+            class="bg-teal-600 hover:bg-teal-700 text-white py-2.5 rounded-xl font-bold text-xs transition shadow-sm"
+          >
+            📱 Lunas QRIS
+          </button>
+          <button
+            id="fulfill-pay-debt"
+            class="bg-amber-500 hover:bg-amber-600 text-white py-2.5 rounded-xl font-bold text-xs transition shadow-sm"
+          >
+            🤝 Jadi Kasbon
+          </button>
+        </div>
+        <button
+          id="fulfill-close"
+          class="w-full bg-slate-100 hover:bg-slate-200 text-slate-600 py-2.5 rounded-xl text-xs font-bold transition"
+        >
+          Batal
+        </button>
+      </div>
+    </div>
+
+    <script type="module" src="/main.js"></script>
+  </body>
+</html>
