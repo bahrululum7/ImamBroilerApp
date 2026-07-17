@@ -203,7 +203,7 @@
                 id="clear-cart-btn"
                 class="text-xs text-red-500 font-bold hover:underline"
               >
-                Hapus Semua
+                Batal / Reset
               </button>
             </div>
 
@@ -225,6 +225,29 @@
               <span id="cart-total" class="text-3xl font-black text-primary"
                 >Rp 0</span
               >
+            </div>
+
+            <!-- Input Uang Diterima & Kembalian -->
+            <div class="grid grid-cols-2 gap-3 mb-4">
+              <div>
+                <label class="block text-xs font-bold text-slate-500 mb-1">Uang Diterima (Rp)</label>
+                <input
+                  type="number"
+                  id="cashier-paid-input"
+                  placeholder="0"
+                  class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl font-black text-sm text-emerald-700 focus:outline-none focus:ring-2 focus:ring-primary text-center"
+                />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-500 mb-1">Uang Kembalian</label>
+                <input
+                  type="text"
+                  id="cashier-change-display"
+                  value="Rp 0"
+                  readonly
+                  class="w-full p-2.5 bg-slate-100 border border-slate-200 rounded-xl font-black text-sm text-slate-700 text-center cursor-not-allowed"
+                />
+              </div>
             </div>
 
             <!-- Opsi Aksi Transaksi -->
@@ -557,7 +580,7 @@
                 <span>💸</span> Catatan Pengeluaran Hari Ini
               </h2>
               <div class="overflow-x-auto">
-                <table class="w-full text-left border-collapse">
+                <table class="w-full text-left">
                   <thead>
                     <tr class="border-b text-slate-400 text-xs font-bold">
                       <th class="pb-2">Waktu Keluar</th>
@@ -815,13 +838,7 @@
             >
               Semua Waktu
             </button>
-            <button
-              id="reset-date-filter-btn"
-              class="bg-slate-100 hover:bg-slate-200 text-slate-700 px-4 py-3 rounded-xl font-bold text-xs transition whitespace-nowrap"
-            >
-              Semua Waktu
-            </button>
-            <!-- Tombol Kirim WA Laporan Keuangan (Tambahkan ini) -->
+            <!-- Tombol Kirim WA Laporan Keuangan -->
             <button
               id="export-report-wa-btn"
               class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-3 rounded-xl font-black text-xs transition flex items-center justify-center gap-1.5 shadow-sm active:scale-95 whitespace-nowrap"
@@ -1012,7 +1029,8 @@
           </div>
         </div>
       </section>
-      <!-- Area Pengaturan & Reset Aplikasi (Tambahkan Kode Ini) -->
+
+      <!-- Area Pengaturan & Reset Aplikasi -->
       <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-100 flex flex-col sm:flex-row justify-between items-center gap-4 mt-6">
         <div>
           <h3 class="font-bold text-rose-800 text-sm flex items-center gap-1.5">
@@ -1468,7 +1486,7 @@
               >
               <select
                 id="fulfill-partial-method"
-                class="w-full p-2 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-700 focus:outline-none"
+                class="w-full p-2 bg-white border border-slate-200 rounded-xl text-xs font-black text-slate-700 focus:outline-none"
               >
                 <option value="Cash">Cash</option>
                 <option value="QRIS">QRIS</option>
@@ -1528,6 +1546,23 @@
       </div>
     </div>
 
+    <!-- Area Pengaturan & Reset Aplikasi -->
+    <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-100 flex flex-col sm:flex-row justify-between items-center gap-4 mt-6">
+      <div>
+        <h3 class="font-bold text-rose-800 text-sm flex items-center gap-1.5">
+          <span>⚠️</span> Pengaturan Sistem & Reset Database
+        </h3>
+        <p class="text-xs text-slate-400 mt-1">
+          Tombol ini akan menghapus seluruh data lokal di perangkat ini secara permanen. Pastikan Anda sudah mensinkronkan data Anda ke Google Sheets sebelum menghapus.
+        </p>
+      </div>
+      <button
+        id="reset-app-btn"
+        class="bg-red-600 hover:bg-red-700 text-white px-5 py-3 rounded-xl font-bold text-xs shadow-md transition whitespace-nowrap active:scale-95"
+      >
+        🚨 Hapus Semua Data Aplikasi
+      </button>
+    </div>
     <script type="module" src="/main.js"></script>
   </body>
 </html>

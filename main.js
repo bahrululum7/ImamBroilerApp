@@ -57,6 +57,8 @@ const weightInput = document.getElementById('weight-input');
 const specialPriceInput = document.getElementById('special-price-input');
 const cartItemsContainer = document.getElementById('cart-items');
 const cartTotalEl = document.getElementById('cart-total');
+const cashierPaidInput = document.getElementById('cashier-paid-input');
+const cashierChangeDisplay = document.getElementById('cashier-change-display');
 const addToCartBtn = document.getElementById('add-to-cart-btn');
 const clearCartBtn = document.getElementById('clear-cart-btn');
 
@@ -548,6 +550,10 @@ function updateCartUI() {
   });
 
   cartTotalEl.innerText = `Rp ${total.toLocaleString('id-ID')}`;
+  // Tambahkan baris ini di baris terakhir sebelum tutup kurung kurawal } fungsi updateCartUI()
+  if (typeof calculateCashierChange === 'function') {
+    calculateCashierChange();
+  }
 }
 
 function saveCart() {
@@ -593,6 +599,7 @@ clearCartBtn.addEventListener('click', () => {
     cart = [];
     saveCart();
     updateCartUI();
+    clearPaidInput();
   }
 });
 
@@ -624,6 +631,7 @@ checkoutCashBtn.addEventListener('click', () => {
   cart = [];
   saveCart();
   updateCartUI();
+  clearPaidInput();
   alert('Transaksi cash berhasil disimpan!');
 });
 
@@ -651,6 +659,7 @@ checkoutQrisBtn.addEventListener('click', () => {
   cart = [];
   saveCart();
   updateCartUI();
+  clearPaidInput();
   alert('Transaksi QRIS berhasil disimpan!');
 });
 
@@ -684,6 +693,7 @@ debtModalConfirm.addEventListener('click', () => {
   cart = [];
   saveCart();
   updateCartUI();
+  clearPaidInput();
   
   debtCustomerName.value = '';
   debtCustomerNote.value = '';
@@ -916,6 +926,7 @@ orderModalConfirm.addEventListener('click', () => {
     cart = [];
     saveCart();
     updateCartUI();
+    clearPaidInput();
   }
 
   orderCustomerName.value = '';
@@ -1859,7 +1870,7 @@ resetDateFilterBtn.addEventListener('click', () => {
   renderLaporan();
 });
 
-// --- EVENT LISTENER RESET APLIKASI (Tambahkan Kode Ini) ---
+// --- EVENT LISTENER RESET APLIKASI ---
 const resetAppBtn = document.getElementById('reset-app-btn');
 if (resetAppBtn) {
   resetAppBtn.addEventListener('click', () => {
@@ -1923,6 +1934,38 @@ function exportReportToWhatsApp() {
 if (exportReportWaBtn) {
   exportReportWaBtn.addEventListener('click', exportReportToWhatsApp);
 }
+
+// --- LOGIKA HITUNG KEMBALIAN KASIR (Tambahan Baru) ---
+function calculateCashierChange() {
+  if (!cashierPaidInput || !cashierChangeDisplay) return;
+  const total = getCartGrandTotal();
+  const paid = parseInt(cashierPaidInput.value) || 0;
+  
+  if (paid === 0) {
+    cashierChangeDisplay.value = 'Rp 0';
+    cashierChangeDisplay.className = "w-full p-2.5 bg-slate-100 border border-slate-200 rounded-xl font-black text-sm text-slate-700 text-center cursor-not-allowed";
+    return;
+  }
+  
+  const change = paid - total;
+  if (change < 0) {
+    cashierChangeDisplay.value = 'Kurang Rp ' + Math.abs(change).toLocaleString('id-ID');
+    cashierChangeDisplay.className = "w-full p-2.5 bg-rose-50 border border-rose-200 rounded-xl font-black text-sm text-rose-700 text-center cursor-not-allowed";
+  } else {
+    cashierChangeDisplay.value = 'Rp ' + change.toLocaleString('id-ID');
+    cashierChangeDisplay.className = "w-full p-2.5 bg-emerald-50 border border-emerald-200 rounded-xl font-black text-sm text-emerald-700 text-center cursor-not-allowed";
+  }
+}
+
+function clearPaidInput() {
+  if (cashierPaidInput) cashierPaidInput.value = '';
+  calculateCashierChange();
+}
+
+if (cashierPaidInput) {
+  cashierPaidInput.addEventListener('input', calculateCashierChange);
+}
+
 // --- INITIAL RUNTIME ---
 renderCategories();
 updateInputPanel();
